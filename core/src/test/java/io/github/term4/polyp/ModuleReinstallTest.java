@@ -19,6 +19,10 @@ import io.github.term4.polyp.platform.fixes.FixesSystem;
 import io.github.term4.polyp.platform.fixes.client.LegacyInventorySlotFix;
 import io.github.term4.polyp.platform.fixes.client.EquipmentSlotsFix;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import io.github.term4.polyp.mechanics.attack.AttackConfig;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import org.junit.jupiter.api.Test;
@@ -26,7 +30,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.function.Supplier;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -94,6 +100,32 @@ class ModuleReinstallTest extends HeadlessServerTest {
             polyp.unregister(DamageSystem.class);
             DamageSystem.install(polyp, Damage.config()); // the harness's base trio, back as the other classes expect
             KnockbackSystem.install(polyp, Knockback.melee());
+        }
+    }
+
+    /** The PvP toggle narrows the one attack system to one instance's scope; other instances keep the install config. */
+    @Test
+    void pvpToggleScopesToOneInstance() {
+        polyp.unregister(AttackSystem.class);
+        var attack = AttackSystem.install(polyp, AttackConfig.builder().build());
+        var other = flatInstance(null);
+        var outsider = new LivingEntity(EntityType.ZOMBIE);
+        outsider.setInstance(other, new Pos(0, 64, 0)).join();
+        try {
+            AttackSystem.setPvpEnabled(other, false);
+            assertEquals(Boolean.FALSE,
+                    attack.configFor(outsider).enabled.constantOrNull(),
+                    "pvp off in the toggled instance");
+            assertNotEquals(Boolean.FALSE,
+                    attack.configFor(zombie(new Pos(1, 64, 0))).enabled.constantOrNull(),
+                    "pvp still on everywhere else");
+            AttackSystem.setPvpEnabled(other, true);
+            assertEquals(Boolean.TRUE,
+                    attack.configFor(outsider).enabled.constantOrNull(),
+                    "and back on, live");
+        } finally {
+            polyp.profiles().setInstance(other, MechanicsKeys.ATTACK, null);
+            polyp.unregister(AttackSystem.class);
         }
     }
 

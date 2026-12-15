@@ -24,6 +24,7 @@ import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.ListenerHandle;
+import net.minestom.server.instance.Instance;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -158,6 +159,36 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
         if (parent == null) polyp.installModule(system);
         else polyp.installModule(system, parent);
         return system;
+    }
+
+    /**
+     * Enables or disables PvP (attack processing) for one instance, live: writes an instance-scoped
+     * {@code AttackConfig} merged from the currently effective one with {@code enabled} flipped, which
+     * {@link #apply} reads per hit. Other instances are unaffected, and environmental damage (fall, fire...)
+     * is not gated by this - it gates attacks, not damage. There is no per-instance system copy to mount or
+     * detach: the one installed system serves every instance, this only narrows its config for {@code instance}.
+     * To restore fallthrough to the global/install config instead of a pinned copy, clear the member with
+     * {@code polyp.profiles().setInstance(instance, MechanicsKeys.ATTACK, null)}.
+     */
+    public static void setPvpEnabled(@NotNull Instance instance, boolean enabled) {
+        Polyp polyp = Polyp.getInstance();
+        AttackSystem system = polyp.module(AttackSystem.class);
+        if (system == null) throw new IllegalStateException("AttackSystem is not installed");
+        AttackConfig current = polyp.profiles().resolveWorld(MechanicsWorld.of(instance), MechanicsKeys.ATTACK);
+        AttackConfig effective = current != null ? current : system.configFor(null);
+        polyp.profiles().setInstance(instance, MechanicsKeys.ATTACK,
+                effective.toBuilder().enabled(enabled).build());
+    }
+
+    /** {@link #setPvpEnabled(Instance, boolean)} scoped to a {@link MechanicsWorld} instead of its backing instance. */
+    public static void setPvpEnabled(@NotNull MechanicsWorld world, boolean enabled) {
+        Polyp polyp = Polyp.getInstance();
+        AttackSystem system = polyp.module(AttackSystem.class);
+        if (system == null) throw new IllegalStateException("AttackSystem is not installed");
+        AttackConfig current = polyp.profiles().resolveWorld(world, MechanicsKeys.ATTACK);
+        AttackConfig effective = current != null ? current : system.configFor(null);
+        polyp.profiles().setWorld(world, MechanicsKeys.ATTACK,
+                effective.toBuilder().enabled(enabled).build());
     }
 
     /** This system's listener node ({@code polyp:attack}); detection listeners mount here. */
