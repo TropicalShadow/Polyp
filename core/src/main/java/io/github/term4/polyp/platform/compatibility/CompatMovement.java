@@ -15,6 +15,7 @@ import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.RelativeFlags;
 import net.minestom.server.event.EventFilter;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.trait.PlayerEvent;
@@ -44,10 +45,20 @@ public final class CompatMovement {
     private CompatMovement() {}
 
     public static void install(Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:compat-movement", EventFilter.PLAYER);
         // resolve the trackers lazily - install runs before they're created in init()
         node.addListener(PlayerMoveEvent.class, e -> onMove(polyp, e));
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     private static @Nullable CompatState compatOf(Polyp polyp, Player player) {

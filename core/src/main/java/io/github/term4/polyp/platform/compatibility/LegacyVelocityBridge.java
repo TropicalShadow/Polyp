@@ -9,6 +9,7 @@ import net.minestom.server.property.ServerProperties;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.Player;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerDisconnectEvent;
@@ -17,6 +18,7 @@ import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.network.packet.server.play.EntityVelocityPacket;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -38,6 +40,8 @@ public final class LegacyVelocityBridge {
     private static final Tag<Boolean> SUPPRESS_SELF_VELOCITY = Tag.Transient("polyp:bridge-suppress-self-velocity");
 
     private static volatile Polyp polyp;
+    /** Caller-supplied mount parent for {@link #NODE} while armed; {@code null} = {@code polyp:root}. */
+    private static volatile @Nullable EventNode<? extends Event> parent;
 
     // A velocity packet about ANOTHER entity reaches a viewer through a grouped send, which never passes any
     // player's own sendPacket - so this one rewrite has to ride PlayerPacketOutEvent. Minestom pays an extract,
@@ -55,19 +59,33 @@ public final class LegacyVelocityBridge {
     private LegacyVelocityBridge() {}
 
     public static void install(@NotNull Polyp instance) {
+        install(instance, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(@NotNull Polyp instance, @Nullable EventNode<? extends Event> parent) {
         polyp = instance;
+        LegacyVelocityBridge.parent = parent;
         EventNode<@NotNull PlayerEvent> cleanup = EventNode.type("polyp:legacy-velocity-bridge-cleanup", EventFilter.PLAYER);
         cleanup.addListener(PlayerDisconnectEvent.class, e -> {
             if (e.getPlayer() instanceof PolypPlayer op) op.compat().releaseArmed();
         });
-        instance.install(cleanup);
+        if (parent == null) instance.install(cleanup);
+        else instance.install(cleanup, parent);
     }
 
     /** Attaches the rewrite while {@code player} needs it; the handle detaches it. Idempotent per handle. */
     public static @NotNull Runnable arm() {
         Polyp instance = polyp;
         if (instance == null) return () -> {};
-        if (armed.getAndIncrement() == 0) instance.install(NODE);
+        if (armed.getAndIncrement() == 0) {
+            if (parent == null) instance.install(NODE);
+            else instance.install(NODE, parent);
+        }
         AtomicBoolean released = new AtomicBoolean();
         return () -> {
             if (!released.compareAndSet(false, true)) return;

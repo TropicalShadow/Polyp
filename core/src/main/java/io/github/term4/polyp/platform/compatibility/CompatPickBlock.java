@@ -5,6 +5,7 @@ import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventFilter;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerPickBlockEvent;
 import net.minestom.server.event.trait.PlayerEvent;
@@ -13,6 +14,7 @@ import net.minestom.server.inventory.PlayerInventory;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Middle-click, which is the SERVER's to answer: the client only says which block it aimed at, and vanilla's
@@ -34,12 +36,22 @@ public final class CompatPickBlock {
     private CompatPickBlock() {}
 
     public static void install(@NotNull Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(@NotNull Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:compat-pick-block", EventFilter.PLAYER);
         node.addListener(PlayerPickBlockEvent.class, event -> {
             Material material = blockItem(event.getBlock());
             if (material != null) pick(event.getPlayer(), ItemStack.of(material));
         });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     // getCloneItemStack, as far as the block registry carries it - block entity data is not modelled here

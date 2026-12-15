@@ -219,8 +219,25 @@ public final class HungerSystem extends ScopedSystem<HungerConfig> {
         return install(polyp, HungerConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static HungerSystem install(EventNode<? extends Event> parent) {
+        return install(parent, HungerConfig.builder().build());
+    }
+
     public static HungerSystem install(Polyp polyp, HungerConfig cfg) {
-        HungerSystem system = polyp.installModule(new HungerSystem(polyp, cfg));
+        return install(polyp, cfg, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static HungerSystem install(EventNode<? extends Event> parent, HungerConfig cfg) {
+        return install(Polyp.getInstance(), cfg, parent);
+    }
+
+    private static HungerSystem install(Polyp polyp, HungerConfig cfg,
+                                        @Nullable EventNode<? extends Event> parent) {
+        HungerSystem system = new HungerSystem(polyp, cfg);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
         // Registered once for the JVM (TickSystem has no removal); dispatches through the live registry so a re-install is picked up.
         if (TICK_HOOK.compareAndSet(false, true)) {
             TickSystem.register(TickPhase.DEFAULT, ctx -> {
@@ -228,7 +245,7 @@ public final class HungerSystem extends ScopedSystem<HungerConfig> {
                 if (live != null) live.tick(ctx);
             });
         }
-        ExhaustionSources.install(polyp);
+        ExhaustionSources.install(polyp, parent);
         return system;
     }
 }

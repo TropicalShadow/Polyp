@@ -4,6 +4,7 @@ import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.property.ServerProperties;
 import net.minestom.server.entity.Entity;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.entity.EntitySpawnEvent;
@@ -50,8 +51,17 @@ public final class TickSystem {
 
     static { for (TickPhase p : PHASES) BY_PHASE.put(p, new CopyOnWriteArrayList<>()); }
 
-    /** Starts the clocks and the dispatch loop. Idempotent; call once at startup. */
+    /** Starts the clocks and the dispatch loop on the global handler. Idempotent; call once at startup. */
     public static void start() {
+        start(MinecraftServer.getGlobalEventHandler());
+    }
+
+    /**
+     * Starts the clocks and the dispatch loop under a caller-supplied parent node instead of the global handler
+     * (the parent must accept instance events). Idempotent: the first start wins, later calls are no-ops.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void start(EventNode<? extends Event> parent) {
         if (!STARTED.compareAndSet(false, true)) return;
         MinecraftServer.getSchedulerManager()
                 .buildTask(serverTick::incrementAndGet).repeat(TaskSchedule.tick(1)).schedule();
@@ -63,7 +73,7 @@ public final class TickSystem {
         node.addListener(EntitySpawnEvent.class, e -> {
             if (MechanicsWorld.externalTick(e.getEntity()) < 0) clockChanged(e.getEntity());
         });
-        MinecraftServer.getGlobalEventHandler().addChild(node);
+        ((EventNode) parent).addChild(node);
     }
 
     /** The server-wide tick (state not owned by any one instance). */

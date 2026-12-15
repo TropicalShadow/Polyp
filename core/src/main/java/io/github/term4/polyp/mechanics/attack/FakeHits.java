@@ -27,6 +27,7 @@ import net.minestom.server.event.player.PlayerTickEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.event.player.PlayerUseItemOnBlockEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -67,7 +68,17 @@ public final class FakeHits {
     private FakeHits() {}
 
     public static void install(Polyp polyp) {
-        AttackLog.installDigTracking(polyp);
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
+        if (parent == null) AttackLog.installDigTracking(polyp);
+        else AttackLog.installDigTracking(parent);
         if (CLOCK_RESET.compareAndSet(false, true)) {
             // a window stamped on the old clock never expires, so it re-rays on every move packet
             TickSystem.onClockChange(e -> { if (e instanceof Player p) swings.remove(p); });
@@ -125,7 +136,8 @@ public final class FakeHits {
             swings.remove(e.getPlayer());
             for (Swing s : swings.values()) if (s.lastVictim == e.getPlayer()) s.lastVictim = null;
         });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     private static void markNonAttack(Player p) {

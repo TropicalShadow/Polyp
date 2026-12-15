@@ -7,6 +7,7 @@ import io.github.term4.polyp.mechanics.blocks.BlocksConfig.ChestPlacement;
 import io.github.term4.polyp.mechanics.blocks.BlocksConfigResolver.BlocksContext;
 import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.coordinate.BlockVec;
@@ -67,8 +68,25 @@ public final class BlocksSystem extends ScopedSystem<BlocksConfig> {
         return install(polyp, BlocksConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static BlocksSystem install(EventNode<? extends Event> parent) {
+        return install(parent, BlocksConfig.builder().build());
+    }
+
     public static BlocksSystem install(Polyp polyp, BlocksConfig config) {
-        BlocksSystem system = polyp.installModule(new BlocksSystem(polyp, config));
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static BlocksSystem install(EventNode<? extends Event> parent, BlocksConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static BlocksSystem install(Polyp polyp, BlocksConfig config,
+                                        @Nullable EventNode<? extends Event> parent) {
+        BlocksSystem system = new BlocksSystem(polyp, config);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
         BlockManager manager = MinecraftServer.getBlockManager();
         for (Block chest : CHESTS) {
             BlockPlacementRule previous = manager.getBlockPlacementRule(chest);

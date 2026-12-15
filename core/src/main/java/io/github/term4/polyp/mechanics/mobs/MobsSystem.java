@@ -48,7 +48,20 @@ public final class MobsSystem extends ScopedSystem<MobsConfig> {
     }
 
     public static MobsSystem install(Polyp polyp, MobsConfig config) {
-        return polyp.installModule(new MobsSystem(polyp, config));
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static MobsSystem install(EventNode<? extends Event> parent, MobsConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static MobsSystem install(Polyp polyp, MobsConfig config,
+                                      @Nullable EventNode<? extends Event> parent) {
+        MobsSystem system = new MobsSystem(polyp, config);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 
     @Override

@@ -20,7 +20,9 @@ import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.nbt.DoubleBinaryTag;
 import net.kyori.adventure.nbt.ListBinaryTag;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.collision.Aerodynamics;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
@@ -373,8 +375,20 @@ public final class PrimedTnt extends PolypEntity.Base {
     // the profile's player/fireball KB multiplier - MineMen's TNT-on-TNT (~1.1) is weaker than its KB_SCALE fireball
     // push. Fireball sources aren't PrimedTnt, so they pass through at the profile scale. Installed once, globally.
     private static void installRetune() {
-        if (RETUNE_INSTALLED.compareAndSet(false, true))
-            MinecraftServer.getGlobalEventHandler().addListener(ExplosionEvent.class, PrimedTnt::retuneTntVictims);
+        installRetune(MinecraftServer.getGlobalEventHandler());
+    }
+
+    /**
+     * Installs the TNT-victim retune onto a caller-supplied parent node instead of the global handler (the
+     * parent must accept explosion events). Idempotent: the first install wins; call before the first spawn
+     * to mount anywhere but global, since spawning installs globally by default.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void installRetune(EventNode<? extends Event> parent) {
+        if (!RETUNE_INSTALLED.compareAndSet(false, true)) return;
+        EventNode<Event> node = EventNode.all("polyp:tnt-retune");
+        node.addListener(ExplosionEvent.class, PrimedTnt::retuneTntVictims);
+        ((EventNode) parent).addChild(node);
     }
 
     private static void retuneTntVictims(ExplosionEvent e) {

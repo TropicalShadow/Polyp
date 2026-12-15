@@ -24,6 +24,7 @@ import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.attribute.AttributeInstance;
 import net.minestom.server.entity.attribute.AttributeModifier;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.entity.EntityPotionAddEvent;
@@ -439,7 +440,26 @@ public final class AttributeSystem extends ScopedSystem<AttributeConfig> {
         return install(polyp, polyp.profiles().resolve(null, MechanicsKeys.ATTRIBUTES));
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static AttributeSystem install(EventNode<? extends Event> parent) {
+        Polyp polyp = Polyp.getInstance();
+        return install(parent, polyp.profiles().resolve(null, MechanicsKeys.ATTRIBUTES));
+    }
+
     public static AttributeSystem install(Polyp polyp, @Nullable AttributeConfig config) {
-        return polyp.installModule(new AttributeSystem(polyp, config));
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static AttributeSystem install(EventNode<? extends Event> parent, @Nullable AttributeConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static AttributeSystem install(Polyp polyp, @Nullable AttributeConfig config,
+                                           @Nullable EventNode<? extends Event> parent) {
+        AttributeSystem system = new AttributeSystem(polyp, config);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 }

@@ -9,6 +9,7 @@ import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.entity.EntityItemMergeEvent;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * VRI (Vanilla Re-Implemented): world behaviors Minestom omits - crack overlay, block drops, item pickup/drop,
@@ -43,8 +44,23 @@ public final class Vri extends ScopedSystem<VriConfig> {
         return install(polyp, VriConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static Vri install(EventNode<? extends Event> parent) {
+        return install(parent, VriConfig.builder().build());
+    }
+
     /** {@link #install(Polyp)} with {@code config} answering where no scope sets the member. */
     public static Vri install(@NotNull Polyp polyp, @NotNull VriConfig config) {
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static Vri install(EventNode<? extends Event> parent, @NotNull VriConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static Vri install(@NotNull Polyp polyp, @NotNull VriConfig config,
+                               @Nullable EventNode<? extends Event> parent) {
         Vri system = new Vri(polyp, config);
         // not a toggle: Minestom's item-merge scan is instance-wide (like the pickup scan ItemPickup gates) -
         // co-located items from different worlds would absorb each other
@@ -57,6 +73,8 @@ public final class Vri extends ScopedSystem<VriConfig> {
         ItemDrop.install(system.node, system);
         FireBreaks.install(system.node, system);
         TntIgnite.install(system.node, system);
-        return polyp.installModule(system);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 }

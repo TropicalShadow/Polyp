@@ -46,17 +46,25 @@ public final class Wardrobe {
     private Wardrobe() {}
 
     public static void install() {
+        install(MinecraftServer.getGlobalEventHandler());
+    }
+
+    /**
+     * Installs onto a caller-supplied parent node instead of the global handler (the parent must accept
+     * instance/player events). Idempotent: the first install wins.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void install(EventNode<? extends Event> parent) {
         if (!INSTALLED.compareAndSet(false, true)) return;
         // a per-match instance registered here would otherwise be pinned for the process's life
-        EventNode<Event> lifecycle = EventNode.all("polyp:wardrobe-lifecycle");
-        lifecycle.addListener(InstanceUnregisterEvent.class,
+        EventNode<Event> node = EventNode.all("polyp:wardrobe");
+        node.addListener(InstanceUnregisterEvent.class,
                 e -> forget(e.getInstance()));
-        MinecraftServer.getGlobalEventHandler().addChild(lifecycle);
-        var events = MinecraftServer.getGlobalEventHandler();
-        events.addListener(RemoveEntityFromInstanceEvent.class, e -> {
+        node.addListener(RemoveEntityFromInstanceEvent.class, e -> {
             if (e.getEntity() instanceof Player p) leave(p, e.getInstance());
         });
-        events.addListener(PlayerSpawnEvent.class, e -> arrive(e.getPlayer(), e.getSpawnInstance()));
+        node.addListener(PlayerSpawnEvent.class, e -> arrive(e.getPlayer(), e.getSpawnInstance()));
+        ((EventNode) parent).addChild(node);
     }
 
     /** {@code instance} keeps each player's body between visits, in memory. */

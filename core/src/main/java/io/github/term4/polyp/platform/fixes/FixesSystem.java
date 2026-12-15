@@ -78,7 +78,24 @@ public final class FixesSystem extends ScopedSystem<FixesConfig> {
         return install(polyp, global != null ? global : FixesConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static FixesSystem install(EventNode<? extends Event> parent) {
+        Polyp polyp = Polyp.getInstance();
+        FixesConfig global = polyp.profiles().resolve(null, MechanicsKeys.FIXES);
+        return install(parent, global != null ? global : FixesConfig.builder().build());
+    }
+
     public static FixesSystem install(Polyp polyp, FixesConfig cfg) {
+        return install(polyp, cfg, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static FixesSystem install(EventNode<? extends Event> parent, FixesConfig cfg) {
+        return install(Polyp.getInstance(), cfg, parent);
+    }
+
+    private static FixesSystem install(Polyp polyp, FixesConfig cfg,
+                                       @Nullable EventNode<? extends Event> parent) {
         FixesSystem system = new FixesSystem(polyp, cfg);
         system.legacyArrowVisibility.install(system.node);
         LegacyFireDouseFix.install(system.node, system);
@@ -97,7 +114,9 @@ public final class FixesSystem extends ScopedSystem<FixesConfig> {
         if (enabled(cfg.legacyTabCompleteFix())) LegacyTabCompleteFix.install();
         if (enabled(cfg.legacyInventorySlot())) LegacyInventorySlotFix.install();
         system.installLevel = cfg;
-        return polyp.installModule(system);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 
     /** The install-level fixes arm server-wide state, so a swap has to hand it back. */

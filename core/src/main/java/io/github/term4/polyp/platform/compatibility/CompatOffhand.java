@@ -4,6 +4,7 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.platform.player.PolypPlayer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventFilter;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.inventory.InventoryPreClickEvent;
 import net.minestom.server.event.player.PlayerSwapItemEvent;
@@ -11,6 +12,7 @@ import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.inventory.PlayerInventory;
 import net.minestom.server.inventory.click.Click;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Server-side offhand disabling ({@code CompatConfig.disableOffhand}) - 1.8 clients have no offhand, so this only affects
@@ -26,10 +28,20 @@ public final class CompatOffhand {
     private CompatOffhand() {}
 
     public static void install(Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:compat-offhand", EventFilter.PLAYER);
         node.addListener(PlayerSwapItemEvent.class, e -> { if (disabled(e.getPlayer())) e.setCancelled(true); });
         node.addListener(InventoryPreClickEvent.class, e -> { if (disabled(e.getPlayer()) && targetsOffhand(e)) e.setCancelled(true); });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     private static boolean disabled(Player player) {

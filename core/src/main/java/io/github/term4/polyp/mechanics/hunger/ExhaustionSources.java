@@ -15,6 +15,7 @@ import net.minestom.server.event.player.PlayerBlockBreakEvent;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.instance.block.Block;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -31,6 +32,10 @@ final class ExhaustionSources {
     private ExhaustionSources() {}
 
     static void install(Polyp polyp) {
+        install(polyp, null);
+    }
+
+    static void install(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         if (!INSTALLED.compareAndSet(false, true)) return;
         EventNode<@NotNull Event> node = EventNode.all("polyp:exhaustion-sources");
         node.addListener(PlayerMoveEvent.class, e -> {
@@ -46,7 +51,8 @@ final class ExhaustionSources {
             HungerSystem hunger = polyp.module(HungerSystem.class);
             if (hunger != null) onDamage(hunger, e);
         });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     private static void onMove(HungerSystem hunger, PlayerMoveEvent e) {

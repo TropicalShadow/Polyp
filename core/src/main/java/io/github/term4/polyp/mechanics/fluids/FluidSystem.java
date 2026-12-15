@@ -84,7 +84,19 @@ public final class FluidSystem extends ScopedSystem<FluidsConfig> {
     }
 
     public static FluidSystem install(Polyp polyp, FluidsConfig config) {
-        FluidSystem system = polyp.installModule(new FluidSystem(polyp, config));
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static FluidSystem install(EventNode<? extends Event> parent, FluidsConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static FluidSystem install(Polyp polyp, FluidsConfig config,
+                                       @Nullable EventNode<? extends Event> parent) {
+        FluidSystem system = new FluidSystem(polyp, config);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
         BlockManager manager = MinecraftServer.getBlockManager();
         for (Key key : config.fluids.keySet()) {
             Block fluid = Block.fromKey(key);

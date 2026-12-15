@@ -7,6 +7,7 @@ import io.github.term4.polyp.world.MechanicsWorld;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.event.EventFilter;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerTickEvent;
 import net.minestom.server.event.trait.PlayerEvent;
@@ -32,11 +33,21 @@ public final class CompatSprint {
     private CompatSprint() {}
 
     public static void install(Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:compat-sprint", EventFilter.PLAYER);
         node.addListener(PlayerTickEvent.class, e -> {
             if (e.getPlayer() instanceof PolypPlayer op) tick(op);
         });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     static void tick(@NotNull PolypPlayer player) {

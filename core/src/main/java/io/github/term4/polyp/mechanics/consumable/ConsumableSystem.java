@@ -24,6 +24,7 @@ import net.minestom.server.entity.EntityStatuses;
 import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
@@ -218,10 +219,28 @@ public final class ConsumableSystem extends ScopedSystem<ConsumableConfig> {
         return install(polyp, global != null ? global : ConsumableConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ConsumableSystem install(EventNode<? extends Event> parent) {
+        Polyp polyp = Polyp.getInstance();
+        ConsumableConfig global = polyp.profiles().resolve(null, MechanicsKeys.CONSUMABLES);
+        return install(parent, global != null ? global : ConsumableConfig.builder().build());
+    }
+
     public static ConsumableSystem install(Polyp polyp, ConsumableConfig cfg) {
+        return install(polyp, cfg, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ConsumableSystem install(EventNode<? extends Event> parent, ConsumableConfig cfg) {
+        return install(Polyp.getInstance(), cfg, parent);
+    }
+
+    private static ConsumableSystem install(Polyp polyp, ConsumableConfig cfg,
+                                            @Nullable EventNode<? extends Event> parent) {
         ConsumableSystem system = new ConsumableSystem(polyp, cfg);
         for (Consumable c : cfg.types()) system.register(c);
-        polyp.installModule(system);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
         // Registered once for the JVM (TickSystem has no removal); dispatches through the live registry so a re-install is picked up.
         if (TICK_HOOK.compareAndSet(false, true)) {
             TickSystem.register(TickPhase.DEFAULT, ctx -> {

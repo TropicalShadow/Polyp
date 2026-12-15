@@ -139,7 +139,25 @@ public final class AttackSystem extends ScopedSystem<AttackConfig> {
 
     /** Installs the system. {@code detection} as in {@link #AttackSystem(Polyp, AttackConfig, HitDetection...)}. */
     public static AttackSystem install(Polyp polyp, AttackConfig config, HitDetection... detection) {
-        return polyp.installModule(new AttackSystem(polyp, config, detection));
+        return install(polyp, config, null, detection);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static AttackSystem install(EventNode<? extends Event> parent, HitDetection... detection) {
+        return install(Polyp.getInstance(), null, parent, detection);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static AttackSystem install(EventNode<? extends Event> parent, AttackConfig config, HitDetection... detection) {
+        return install(Polyp.getInstance(), config, parent, detection);
+    }
+
+    private static AttackSystem install(Polyp polyp, @Nullable AttackConfig config,
+                                        @Nullable EventNode<? extends Event> parent, HitDetection... detection) {
+        AttackSystem system = new AttackSystem(polyp, config, detection);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 
     /** This system's listener node ({@code polyp:attack}); detection listeners mount here. */

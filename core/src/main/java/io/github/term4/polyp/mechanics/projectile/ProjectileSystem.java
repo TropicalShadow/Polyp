@@ -387,14 +387,32 @@ public final class ProjectileSystem extends ScopedSystem<ProjectileConfig> {
         return install(polyp, global != null ? global : ProjectileConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ProjectileSystem install(EventNode<? extends Event> parent) {
+        Polyp polyp = Polyp.getInstance();
+        ProjectileConfig global = polyp.profiles().resolve(null, MechanicsKeys.PROJECTILES);
+        return install(parent, global != null ? global : ProjectileConfig.builder().build());
+    }
+
     /** Mounts every registered type's trigger and the config's {@code shootables} ({@link Bow} + {@link FishingRod} when it declares none). Custom types register + {@link #enable} explicitly. */
     public static ProjectileSystem install(Polyp polyp, ProjectileConfig cfg) {
+        return install(polyp, cfg, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ProjectileSystem install(EventNode<? extends Event> parent, ProjectileConfig cfg) {
+        return install(Polyp.getInstance(), cfg, parent);
+    }
+
+    private static ProjectileSystem install(Polyp polyp, ProjectileConfig cfg,
+                                            @Nullable EventNode<? extends Event> parent) {
         ProjectileSystem system = new ProjectileSystem(polyp, cfg);
         system.registerVanillaDefaults();
         for (Key key : cfg.typeConfigs.keySet()) { // before the install: a refused config must leave nothing registered
             if (!system.types.containsKey(key)) throw new IllegalArgumentException("No projectile type registered for " + key.asString());
         }
-        polyp.installModule(system);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
         for (ProjectileType type : system.types.values()) system.mount(type);
         if (cfg.shootables().isEmpty()) {
             new Bow().install(system.node, system);

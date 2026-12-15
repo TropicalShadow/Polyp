@@ -578,10 +578,27 @@ public final class DamageSystem extends ScopedSystem<DamageConfig> {
 
     /** Installs from an explicit config (the modular path): enables its {@code typeConfigs} producers. */
     public static DamageSystem install(Polyp polyp, DamageConfig cfg, DamageType... extraTypes) {
+        return install(polyp, cfg, null, extraTypes);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static DamageSystem install(EventNode<? extends Event> parent, DamageType... extraTypes) {
+        Polyp polyp = Polyp.getInstance();
+        return install(polyp, polyp.profiles().resolve(null, MechanicsKeys.DAMAGE), parent, extraTypes);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static DamageSystem install(EventNode<? extends Event> parent, DamageConfig cfg, DamageType... extraTypes) {
+        return install(Polyp.getInstance(), cfg, parent, extraTypes);
+    }
+
+    private static DamageSystem install(Polyp polyp, DamageConfig cfg,
+                                        @Nullable EventNode<? extends Event> parent, DamageType... extraTypes) {
         var system = new DamageSystem(polyp, cfg);
         EnvironmentalDamageTicker.instance().bind(system);
         HurtSuppression.install(system.node);
-        polyp.installModule(system);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
         for (DamageType type : extraTypes) {
             if (!system.registry.contains(type.key())) system.registry.register(type);
         }

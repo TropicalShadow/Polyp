@@ -109,6 +109,15 @@ public final class InventorySync {
     }
 
     public static void install(@NotNull Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(@NotNull Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull Event> node = EventNode.all("polyp:inventory-sync");
         node.addListener(PlayerTickEvent.class, e -> {
             if (e.getPlayer() instanceof PolypPlayer op) op.inventorySync().broadcast();
@@ -120,7 +129,8 @@ public final class InventorySync {
         node.addListener(PlayerSpawnEvent.class, e -> {
             if (!e.isFirstSpawn() && e.getPlayer() instanceof PolypPlayer op) op.inventorySync().forget();
         });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
 
         // the client's side of a packet is read here, where it is handled, and not off PlayerPacketEvent: a packet
         // held back and fed in again (the lag simulator) fires that event twice

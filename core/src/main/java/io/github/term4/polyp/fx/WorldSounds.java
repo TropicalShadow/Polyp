@@ -10,6 +10,7 @@ import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventFilter;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerBlockPlaceEvent;
 import net.minestom.server.event.player.PlayerMoveEvent;
@@ -17,6 +18,7 @@ import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Place, break and footstep sounds Minestom doesn't emit, played through the {@link Fx} registry
@@ -33,11 +35,21 @@ public final class WorldSounds {
     private static final Tag<Float> NEXT_STEP = Tag.Transient("polyp:step-next");
 
     public static void install(Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:world-sounds", EventFilter.PLAYER);
         node.addListener(PlayerBlockPlaceEvent.class, e -> onPlace(polyp, e));
         node.addListener(PlayerBlockBreakEvent.class, e -> onBreak(polyp, e));
         node.addListener(PlayerMoveEvent.class, e -> onMove(polyp, e));
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     private static void onPlace(Polyp polyp, PlayerBlockPlaceEvent e) {

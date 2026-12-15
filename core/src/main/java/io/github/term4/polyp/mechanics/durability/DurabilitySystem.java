@@ -58,7 +58,25 @@ public final class DurabilitySystem extends ScopedSystem<DurabilityConfig> {
         return install(polyp, DurabilityConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static DurabilitySystem install(EventNode<? extends Event> parent) {
+        return install(parent, DurabilityConfig.builder().build());
+    }
+
     public static DurabilitySystem install(Polyp polyp, DurabilityConfig cfg) {
-        return polyp.installModule(new DurabilitySystem(polyp, cfg));
+        return install(polyp, cfg, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static DurabilitySystem install(EventNode<? extends Event> parent, DurabilityConfig cfg) {
+        return install(Polyp.getInstance(), cfg, parent);
+    }
+
+    private static DurabilitySystem install(Polyp polyp, DurabilityConfig cfg,
+                                            @Nullable EventNode<? extends Event> parent) {
+        DurabilitySystem system = new DurabilitySystem(polyp, cfg);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 }

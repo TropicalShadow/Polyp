@@ -4,6 +4,7 @@ import io.github.term4.polyp.Polyp;
 import io.github.term4.polyp.tracking.ClientVersion;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerDisconnectEvent;
@@ -12,6 +13,7 @@ import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.event.trait.PlayerEvent;
 import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -71,7 +73,22 @@ public final class ViaBridgeRpc {
         install(polyp, DEFAULT_TIMEOUT_MS);
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), DEFAULT_TIMEOUT_MS, parent);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent, long timeoutMs) {
+        install(Polyp.getInstance(), timeoutMs, parent);
+    }
+
     public static void install(@NotNull Polyp polyp, long timeoutMs) {
+        install(polyp, timeoutMs, null);
+    }
+
+    private static void install(@NotNull Polyp polyp, long timeoutMs,
+                                @Nullable EventNode<? extends Event> parent) {
         if (instance != null) return;
         synchronized (ViaBridgeRpc.class) {
             if (instance != null) return;
@@ -85,7 +102,8 @@ public final class ViaBridgeRpc {
             node.addListener(PlayerSpawnEvent.class, e -> {
                 if (e.isFirstSpawn()) instance.probe(polyp, e.getPlayer());
             });
-            polyp.install(node);
+            if (parent == null) polyp.install(node);
+            else polyp.install(node, parent);
         }
     }
 

@@ -3,6 +3,8 @@ package io.github.term4.polyp.entity;
 import io.github.term4.polyp.util.tick.TickSystem;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Entity;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
 import net.minestom.server.event.entity.EntityDeathEvent;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
@@ -19,8 +21,19 @@ public final class Corpses {
     private Corpses() {}
 
     public static void install() {
+        install(MinecraftServer.getGlobalEventHandler());
+    }
+
+    /**
+     * Installs onto a caller-supplied parent node instead of the global handler (the parent must accept
+     * entity events). Idempotent: the first install wins.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void install(EventNode<? extends Event> parent) {
         if (!INSTALLED.compareAndSet(false, true)) return;
-        MinecraftServer.getGlobalEventHandler().addListener(EntityDeathEvent.class, e -> died(e.getEntity()));
+        EventNode<Event> node = EventNode.all("polyp:corpses");
+        node.addListener(EntityDeathEvent.class, e -> died(e.getEntity()));
+        ((EventNode) parent).addChild(node);
         TickSystem.onClockChange(e -> e.removeTag(DIED_AT));
     }
 

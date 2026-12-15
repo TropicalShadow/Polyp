@@ -16,6 +16,7 @@ import net.minestom.server.entity.Entity;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
@@ -127,7 +128,25 @@ public final class BlockingSystem extends ScopedSystem<BlockingConfig> {
         return install(polyp, BlockingConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static BlockingSystem install(EventNode<? extends Event> parent) {
+        return install(parent, BlockingConfig.builder().build());
+    }
+
     public static BlockingSystem install(Polyp polyp, BlockingConfig cfg) {
-        return polyp.installModule(new BlockingSystem(polyp, cfg));
+        return install(polyp, cfg, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static BlockingSystem install(EventNode<? extends Event> parent, BlockingConfig cfg) {
+        return install(Polyp.getInstance(), cfg, parent);
+    }
+
+    private static BlockingSystem install(Polyp polyp, BlockingConfig cfg,
+                                          @Nullable EventNode<? extends Event> parent) {
+        BlockingSystem system = new BlockingSystem(polyp, cfg);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 }

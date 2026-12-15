@@ -2,6 +2,7 @@ package io.github.term4.polyp.platform.player;
 
 import io.github.term4.polyp.Polyp;
 import net.minestom.server.event.EventFilter;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.inventory.InventoryCloseEvent;
 import net.minestom.server.event.inventory.InventoryPreClickEvent;
@@ -11,6 +12,7 @@ import net.minestom.server.inventory.click.Click;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.utils.inventory.PlayerInventoryUtils;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Minestom crafts nothing, so the player inventory's 2x2 grid is a trap: a 1.8 client predicts a result the server
@@ -23,6 +25,15 @@ public final class CraftingGrid {
     private CraftingGrid() {}
 
     public static void install(@NotNull Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(@NotNull Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:crafting-grid", EventFilter.PLAYER);
         node.addListener(InventoryPreClickEvent.class, e -> {
             if (e.getInventory() instanceof PlayerInventory && touchesGrid(e.getClick())) e.setCancelled(true);
@@ -32,7 +43,8 @@ public final class CraftingGrid {
                 for (ItemStack left : empty(inventory)) e.getPlayer().dropItem(left);
             }
         });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     static boolean touchesGrid(@NotNull Click click) {

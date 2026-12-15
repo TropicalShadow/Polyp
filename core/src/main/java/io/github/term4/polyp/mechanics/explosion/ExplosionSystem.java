@@ -438,8 +438,30 @@ public final class ExplosionSystem implements MechanicsModule {
         return install(polyp, polyp.profiles().resolve(null, MechanicsKeys.EXPLOSION));
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ExplosionSystem install(EventNode<? extends Event> parent) {
+        Polyp polyp = Polyp.getInstance();
+        return install(parent, polyp.profiles().resolve(null, MechanicsKeys.EXPLOSION));
+    }
+
     public static ExplosionSystem install(Polyp polyp, @Nullable ExplosionConfig config) {
-        return polyp.installModule(new ExplosionSystem(polyp, config));
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ExplosionSystem install(EventNode<? extends Event> parent, @Nullable ExplosionConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static ExplosionSystem install(Polyp polyp, @Nullable ExplosionConfig config,
+                                           @Nullable EventNode<? extends Event> parent) {
+        ExplosionSystem system = new ExplosionSystem(polyp, config);
+        if (parent == null) polyp.installModule(system);
+        else {
+            polyp.installModule(system, parent);
+            PrimedTnt.installRetune(parent); // the lazy spawn-time install would mount globally instead
+        }
+        return system;
     }
 
     private static final class RoutedExplosion extends Explosion {

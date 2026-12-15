@@ -19,6 +19,8 @@ import io.github.term4.polyp.platform.fixes.FixesSystem;
 import io.github.term4.polyp.platform.fixes.client.LegacyInventorySlotFix;
 import io.github.term4.polyp.platform.fixes.client.EquipmentSlotsFix;
 import io.github.term4.polyp.testsupport.HeadlessServerTest;
+import net.minestom.server.event.Event;
+import net.minestom.server.event.EventNode;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -61,6 +63,37 @@ class ModuleReinstallTest extends HeadlessServerTest {
             assertNull(polyp.module(c.type()), c.name() + ": unregister empties the registry slot");
             MechanicsModule second = c.install().get();
             assertNotNull(second.node().getParent(), c.name() + ": a fresh install works after unregister");
+        }
+    }
+
+    /** A caller-supplied parent mounts the system there instead of polyp:root, and unregister detaches it from there. */
+    @Test
+    void callerSuppliedParentMountsInsteadOfRoot() {
+        EventNode<Event> parent = EventNode.all("test:pvp");
+        try {
+            polyp.unregister(AttackSystem.class);
+            polyp.unregister(KnockbackSystem.class);
+            polyp.unregister(DamageSystem.class);
+
+            AttackSystem attack = AttackSystem.install(parent);
+            KnockbackSystem knockback = KnockbackSystem.install(parent, Knockback.melee());
+            DamageSystem damage = DamageSystem.install(parent, Damage.config());
+
+            for (MechanicsModule system : List.of(attack, knockback, damage)) {
+                assertSame(parent, system.node().getParent(), "mounted under the caller's node, not the root");
+                assertTrue(parent.getChildren().contains(system.node()));
+                assertFalse(polyp.root().getChildren().contains(system.node()), "not mounted on polyp:root");
+            }
+
+            polyp.unregister(AttackSystem.class);
+            assertNull(attack.node().getParent(), "unregister detaches from the caller's node");
+            assertFalse(parent.getChildren().contains(attack.node()));
+        } finally {
+            polyp.unregister(AttackSystem.class);
+            polyp.unregister(KnockbackSystem.class);
+            polyp.unregister(DamageSystem.class);
+            DamageSystem.install(polyp, Damage.config()); // the harness's base trio, back as the other classes expect
+            KnockbackSystem.install(polyp, Knockback.melee());
         }
     }
 

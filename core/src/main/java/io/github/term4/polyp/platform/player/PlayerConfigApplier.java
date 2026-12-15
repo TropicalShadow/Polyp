@@ -14,6 +14,7 @@ import net.minestom.server.event.EventFilter;
 import net.minestom.server.entity.Entity;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.inventory.EquipmentHandler;
+import net.minestom.server.event.Event;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.event.trait.PlayerEvent;
@@ -38,9 +39,19 @@ public final class PlayerConfigApplier {
 
     /** Called by {@code Polyp.init()} when installPlayerProvider is on. */
     public static void install(Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EventNode<@NotNull PlayerEvent> node = EventNode.type("polyp:player-config", EventFilter.PLAYER);
         node.addListener(PlayerSpawnEvent.class, e -> apply(polyp, e.getPlayer()));
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     /** Applies the scoped config to every online player (run when profile assignments change). */

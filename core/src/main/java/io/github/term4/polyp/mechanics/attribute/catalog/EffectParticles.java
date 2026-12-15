@@ -18,6 +18,7 @@ import net.minestom.server.particle.Particle;
 import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.TimedPotion;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,11 +41,21 @@ public final class EffectParticles {
     private EffectParticles() {}
 
     public static void install(@NotNull Polyp polyp) {
+        install(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent) {
+        install(Polyp.getInstance(), parent);
+    }
+
+    private static void install(@NotNull Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         EffectParticles.polyp = polyp;
         EventNode<Event> node = EventNode.all("polyp:effect-particles");
         node.addListener(EntityPotionAddEvent.class, e -> later(e.getEntity()));
         node.addListener(EntityPotionRemoveEvent.class, e -> later(e.getEntity()));
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     private static void later(Entity entity) {

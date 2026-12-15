@@ -161,8 +161,26 @@ public final class KnockbackSystem extends ScopedSystem<KnockbackConfig> {
         return install(polyp, (KnockbackConfig) null);
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static KnockbackSystem install(EventNode<? extends Event> parent) {
+        return install(parent, (KnockbackConfig) null);
+    }
+
     public static KnockbackSystem install(Polyp polyp, KnockbackConfig config) {
-        return polyp.installModule(new KnockbackSystem(polyp, config));
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static KnockbackSystem install(EventNode<? extends Event> parent, KnockbackConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static KnockbackSystem install(Polyp polyp, KnockbackConfig config,
+                                           @Nullable EventNode<? extends Event> parent) {
+        KnockbackSystem system = new KnockbackSystem(polyp, config);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 
 }

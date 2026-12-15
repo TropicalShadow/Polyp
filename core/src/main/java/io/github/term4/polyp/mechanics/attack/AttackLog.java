@@ -23,6 +23,7 @@ import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.event.player.PlayerStartDiggingEvent;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -53,6 +54,15 @@ public final class AttackLog {
 
     /** Installs the reach guard: cancels a hit whose lower-bound reach exceeds {@code maxReach}. Once only. */
     public static void install(Polyp polyp, double maxReach) {
+        install(polyp, maxReach, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void install(EventNode<? extends Event> parent, double maxReach) {
+        install(Polyp.getInstance(), maxReach, parent);
+    }
+
+    private static void install(Polyp polyp, double maxReach, @Nullable EventNode<? extends Event> parent) {
         if (!REACH_GUARD.compareAndSet(false, true)) throw new IllegalStateException("reach guard is already installed");
         ClientInfoTracker clientInfo = polyp.clientInfo();
         EventNode<@NotNull Event> node = EventNode.all("polyp:reach-guard");
@@ -62,7 +72,8 @@ public final class AttackLog {
                 e.setCancelled(true);
             }
         });
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     /**
@@ -115,6 +126,15 @@ public final class AttackLog {
 
     /** Installs block-break state tracking so {@link #digging} works; idempotent, separate from the reach guard. */
     public static void installDigTracking(Polyp polyp) {
+        installDigTracking(polyp, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static void installDigTracking(EventNode<? extends Event> parent) {
+        installDigTracking(Polyp.getInstance(), parent);
+    }
+
+    private static void installDigTracking(Polyp polyp, @Nullable EventNode<? extends Event> parent) {
         if (!DIG_TRACKING.compareAndSet(false, true)) return;
         EventNode<Event> node = EventNode.all("polyp:dig-state");
         node.addListener(PlayerStartDiggingEvent.class, e -> e.getPlayer().setTag(DIGGING, true));
@@ -122,7 +142,8 @@ public final class AttackLog {
         node.addListener(PlayerFinishDiggingEvent.class, e -> e.getPlayer().setTag(DIGGING, false));
         // an interrupted dig (teleport, instance swap) sends no cancel packet
         node.addListener(PlayerSpawnEvent.class, e -> e.getPlayer().removeTag(DIGGING));
-        polyp.install(node);
+        if (parent == null) polyp.install(node);
+        else polyp.install(node, parent);
     }
 
     /**

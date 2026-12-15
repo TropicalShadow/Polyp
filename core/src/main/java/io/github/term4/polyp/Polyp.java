@@ -81,6 +81,8 @@ public final class Polyp {
     private final EventNode<@NotNull Event> root = EventNode.all("polyp:root");
     private final EventNode<@NotNull Event> apiEvents = EventNode.all("polyp:api-events");
     private EventNode<@NotNull Event> trackersNode;
+    /** Child node -> the parent it was mounted under (root, or a caller-supplied node), for exact detach on uninstall. */
+    private final Map<EventNode<? extends Event>, EventNode<? extends Event>> mounts = new ConcurrentHashMap<>();
 
     private ClientInfoTracker clientInfo; // built first in doInit, so no call site guards it
     private final MechanicsProfiles profiles = new MechanicsProfiles();
@@ -129,6 +131,18 @@ public final class Polyp {
         return module;
     }
 
+    /**
+     * {@link #installModule} onto a caller-supplied parent node instead of {@code polyp:root}: the caller owns
+     * mounting {@code parent} (global handler, an instance node, a player node...), so the system fires only
+     * where that tree reaches. {@code parent} must accept the system's events (an {@code EventNode.all(...)} node
+     * or the global handler are the safe shapes). {@link #unregister} detaches the system node from {@code parent}.
+     */
+    public <M extends MechanicsModule> M installModule(M module, @NotNull EventNode<? extends Event> parent) {
+        register(module);
+        if (module.node() != null) install(module.node(), parent);
+        return module;
+    }
+
     public @Nullable SprintTracker sprintTracker() { return sprintTracker; }
     public @Nullable MotionTracker motionTracker() { return motionTracker; }
 
@@ -140,6 +154,11 @@ public final class Polyp {
             doInit();
         } catch (RuntimeException | Error e) {
             // the mounts already made would otherwise double on the retry this flag invites
+            for (Map.Entry<EventNode<? extends Event>, EventNode<? extends Event>> mount
+                    : List.copyOf(mounts.entrySet())) {
+                ((EventNode) mount.getValue()).removeChild(mount.getKey());
+            }
+            mounts.clear();
             for (EventNode<? extends Event> child : List.copyOf(root.getChildren())) root.removeChild(child);
             initialized = false;
             throw e;
@@ -214,8 +233,14 @@ public final class Polyp {
     /** Starts a tracker and mounts it under {@code polyp:trackers}. */
     public void mountTracker(Tracker tracker) {
         ensureInitialized();
+        mountTracker(tracker, trackersNode);
+    }
+
+    /** Starts a tracker and mounts it under a caller-supplied parent instead of {@code polyp:trackers}. */
+    public void mountTracker(Tracker tracker, @NotNull EventNode<? extends Event> parent) {
+        ensureInitialized();
         tracker.start();
-        trackersNode.addChild(tracker.node());
+        install(tracker.node(), parent);
     }
 
     public Services services() {
@@ -254,14 +279,38 @@ public final class Polyp {
         return apiEvents;
     }
 
+    /** The root Polyp node: the default mount parent for every {@code install(Polyp...)} path. */
+    public EventNode<@NotNull Event> root() {
+        return root;
+    }
+
     /** Installs a node under the root Polyp node. */
     public void install(EventNode<? extends @NotNull Event> node) {
         ensureInitialized();
-        root.addChild(node);
+        mount(node, root);
     }
 
+    /**
+     * Installs a node under a caller-supplied parent instead of the root: the caller owns {@code parent}'s own
+     * mounting (global handler, instance node, player node...). {@link #uninstall} detaches from that parent.
+     */
+    public void install(EventNode<? extends @NotNull Event> node, @NotNull EventNode<? extends Event> parent) {
+        ensureInitialized();
+        mount(node, parent);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void mount(EventNode<? extends Event> node, EventNode<? extends Event> parent) {
+        mounts.put(node, parent);
+        ((EventNode) parent).addChild(node);
+    }
+
+    /** Removes {@code node} from whichever parent it was installed under (root or a caller-supplied node). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     public void uninstall(EventNode<? extends @NotNull Event> node) {
-        root.removeChild(node);
+        EventNode<? extends Event> parent = mounts.remove(node);
+        if (parent != null) ((EventNode) parent).removeChild(node);
+        else root.removeChild(node);
     }
 
     private void ensureInitialized() {

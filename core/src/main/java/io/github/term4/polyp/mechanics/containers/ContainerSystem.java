@@ -88,8 +88,26 @@ public final class ContainerSystem extends ScopedSystem<ContainersConfig> {
         return install(polyp, ContainersConfig.builder().build());
     }
 
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ContainerSystem install(EventNode<? extends Event> parent) {
+        return install(parent, ContainersConfig.builder().build());
+    }
+
     public static ContainerSystem install(Polyp polyp, ContainersConfig config) {
-        return polyp.installModule(new ContainerSystem(polyp, config));
+        return install(polyp, config, null);
+    }
+
+    /** Installs onto a caller-supplied parent node instead of {@code polyp:root}; {@code parent} must accept this system's events. */
+    public static ContainerSystem install(EventNode<? extends Event> parent, ContainersConfig config) {
+        return install(Polyp.getInstance(), config, parent);
+    }
+
+    private static ContainerSystem install(Polyp polyp, ContainersConfig config,
+                                           @Nullable EventNode<? extends Event> parent) {
+        ContainerSystem system = new ContainerSystem(polyp, config);
+        if (parent == null) polyp.installModule(system);
+        else polyp.installModule(system, parent);
+        return system;
     }
 
     @Override
