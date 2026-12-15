@@ -45,6 +45,18 @@ mavenPublishing {
     }
 }
 
+publishing {
+    repositories {
+        maven {
+            name = "tesseract"
+            url = uri("https://repo.tesseract.club/releases")
+            // credentials from tesseractUsername/tesseractPassword Gradle properties
+            // (or ORG_GRADLE_PROJECT_tesseractUsername/ORG_GRADLE_PROJECT_tesseractPassword env vars)
+            credentials(PasswordCredentials::class.java)
+        }
+    }
+}
+
 repositories {
     mavenCentral()
 }
