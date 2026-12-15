@@ -42,7 +42,7 @@ public final class ItemDamageConfig {
     public final @Nullable FieldValue<ItemDamageContext, Integer> burnInterval;
     /** Ticks a ground item lasts; vanilla 6000. {@code 0} = forever. */
     public final @Nullable FieldValue<ItemDamageContext, Integer> despawnTicks;
-    /** Per-item health, overriding {@link #health()}. */
+    /** Per-item health, overriding {@link #health}. */
     public final Map<Material, Integer> healthPerItem;
     /** Per-source damage, keyed by the {@link ItemDamageSystem} source keys; unset = the source's own amount. */
     public final Map<Key, Float> damage;
@@ -71,7 +71,7 @@ public final class ItemDamageConfig {
         return Map.copyOf(out);
     }
 
-    /** Starting health for {@code material}, or null = {@link #health()}. */
+    /** Starting health for {@code material}, or null = {@link #health}. */
     public @Nullable Integer health(Material material) { return healthPerItem.get(material); }
 
     /** Damage for {@code source}, or null = use the amount the source itself supplies. */
